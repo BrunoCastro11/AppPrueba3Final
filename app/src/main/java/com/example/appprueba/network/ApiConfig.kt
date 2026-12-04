@@ -18,8 +18,8 @@ package com.example.appprueba.network
 object ApiConfig {
     const val IP_SERVIDOR = "localhost"
 
-    const val USUARIOS_URL = "https://usuarios-service-pb3t.onrender.com"
-    const val CALIFICACIONES_URL = "https://calificaciones-service.onrender.com"
+    const val USUARIOS_URL = "https://usuarios-service-pb3t.onrender.com/"
+    const val CALIFICACIONES_URL = "https://calificaciones-service.onrender.com/"
 
     // API externa pública de feriados (HTTPS, sin clave). No depende de IP_SERVIDOR.
     const val FERIADOS_URL = "https://date.nager.at/"
