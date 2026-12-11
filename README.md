@@ -3,7 +3,12 @@
 App móvil (Android, Kotlin + Jetpack Compose) para docentes e instructores: carga de rúbricas, evaluación desde el teléfono y descarga en PDF.
 
 **Asignatura:** DSY1105 – Desarrollo de Aplicaciones Móviles · Evaluación Parcial 4
-**Estudiantes:** _(completar nombres)_
+**Estudiantes:** _(Bruno Castro - Vicente Vasquez)_
+
+Links de render:https://calificaciones-service.onrender.com
+                https://usuarios-service-pb3t.onrender.com
+
+
 
 ## Funcionalidades implementadas (avance 1)
 
