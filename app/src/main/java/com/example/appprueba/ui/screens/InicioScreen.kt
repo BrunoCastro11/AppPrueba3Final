@@ -1,5 +1,8 @@
 package com.example.appprueba.ui.screens
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.LaunchedEffect
+import com.example.appprueba.network.EstadoConexion
 import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -90,6 +93,11 @@ fun PantallaInicio(
         else -> "Inicio"
     }
 
+    LaunchedEffect(vm.seccion, EstadoConexion.version.intValue) {
+        calificacionesVm.refrescar()
+        rubricasVm.refrescar()
+    }
+
     Scaffold(
         topBar = {
             BarraSuperior(
@@ -114,10 +122,11 @@ fun PantallaInicio(
             BarraInferior(seccion = vm.seccion, onSeleccion = { vm.irA(it) })
         }
     ) { relleno ->
+        Column(Modifier.fillMaxSize().padding(relleno)) {
+        AvisoConexion()
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(relleno)
                 .padding(16.dp)
         ) {
             when (vm.seccion) {
@@ -128,6 +137,7 @@ fun PantallaInicio(
                 "rubricas" -> PantallaRubricas(rubricasVm)
                 else -> VistaBienvenida(vm.nombre, vm.rol, feriadosVm)
             }
+        }
         }
     }
 }
@@ -224,7 +234,7 @@ fun VistaBienvenida(nombre: String, rol: String, feriadosVm: FeriadosViewModel) 
     ) {
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Blanco),
+            colors = CardDefaults.cardColors(containerColor = VerdeInstitucional),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
             Column(
@@ -232,10 +242,11 @@ fun VistaBienvenida(nombre: String, rol: String, feriadosVm: FeriadosViewModel) 
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text("Bienvenido/a", color = Dorado, style = MaterialTheme.typography.titleMedium)
-                Text(nombre, color = VerdeInstitucional, style = MaterialTheme.typography.headlineMedium)
+                Text(nombre, color = Blanco, style = MaterialTheme.typography.headlineMedium)
                 Text(
                     if (rol == "INSTRUCTOR") "Instructor" else "Docente",
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Blanco
                 )
             }
         }
@@ -326,4 +337,22 @@ fun TarjetaSoporte() {
             }
         }
     }
+}
+
+@Composable
+fun AvisoConexion() {
+    val sin = EstadoConexion.sinConexion.value
+    val pendientes = EstadoConexion.pendientes.intValue
+    val rechazados = EstadoConexion.rechazados.intValue
+    if (!sin && pendientes == 0 && rechazados == 0) return
+    val partes = listOfNotNull(
+        "Sin conexión".takeIf { sin },
+        "Cambios por enviar: $pendientes".takeIf { pendientes > 0 },
+        "Rechazados por el servidor: $rechazados".takeIf { rechazados > 0 }
+    )
+    Text(
+        partes.joinToString(". "),
+        modifier = Modifier.fillMaxWidth().background(Dorado).padding(horizontal = 16.dp, vertical = 8.dp),
+        color = Color.Black
+    )
 }

@@ -1,5 +1,7 @@
 package com.example.appprueba
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -49,7 +51,7 @@ fun PantallaBienvenida() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(VerdeInstitucional)
+            .background(Brush.verticalGradient(listOf(VerdeInstitucional, Color(0xFF05301F))))
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {

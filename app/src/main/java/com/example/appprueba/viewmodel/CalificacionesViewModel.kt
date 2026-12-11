@@ -93,6 +93,10 @@ class CalificacionesViewModel(
         }
     }
 
+    fun refrescar() {
+        if (iniciado) viewModelScope.launch { recargar() }
+    }
+
     private suspend fun recargar() {
         val r = repositorio.cargar(correo)
         if (r.errorGeneral == null) {

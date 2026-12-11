@@ -12,8 +12,9 @@ object RetrofitClient {
     private val http: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
             // BASIC: solo URL y código de respuesta (no se registran contraseñas).
+            .addInterceptor(ModoSinConexion)
             .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
             .build()
     }
