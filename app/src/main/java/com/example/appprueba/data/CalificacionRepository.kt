@@ -3,12 +3,14 @@ package com.example.appprueba.data
 import com.example.appprueba.logic.CalificacionLogica
 import com.example.appprueba.logic.ResultadoAlumno
 import com.example.appprueba.logic.ResultadoNota
+import com.example.appprueba.logic.RubricaLogica
 import com.example.appprueba.network.AlumnoDto
 import com.example.appprueba.network.AlumnoRequest
 import com.example.appprueba.network.CalificacionApi
 import com.example.appprueba.network.CalificacionDto
 import com.example.appprueba.network.CalificacionRequest
 import com.example.appprueba.network.RetrofitClient
+import com.example.appprueba.network.RubricaDto
 
 /** Alumnos y notas del docente, o el mensaje de error si no se pudieron cargar. */
 data class ResultadoCarga(
@@ -86,16 +88,53 @@ class CalificacionRepository(private val api: CalificacionApi = RetrofitClient.c
         val respuesta = ejecutarLlamada {
             if (notaId == null) api.crearNota(peticion) else api.actualizarNota(notaId, peticion)
         }
-        return when (respuesta) {
-            is ResultadoLlamada.Exito -> ResultadoNota(exito = true)
-            is ResultadoLlamada.Fallo -> ResultadoNota(
-                errorEvaluacion = respuesta.errores["evaluacion"],
-                errorNota = respuesta.errores["nota"],
-                errorComentario = respuesta.errores["comentario"],
-                errorGeneral = if (respuesta.errores.keys.any { it in CAMPOS_NOTA }) null else mensajeDe(respuesta)
-            )
-            ResultadoLlamada.SinConexion -> ResultadoNota(errorGeneral = MENSAJE_SIN_CONEXION)
+        return aResultadoNota(respuesta)
+    }
+
+    /**
+     * Crea una nota calculada con una rúbrica: guarda la nota, el puntaje y el detalle por criterio.
+     * [seleccion] indica, por posición de criterio, la posición del nivel elegido.
+     */
+    suspend fun guardarNotaConRubrica(
+        alumnoId: Long,
+        evaluacion: String,
+        rubrica: RubricaDto,
+        seleccion: Map<Int, Int>,
+        comentario: String
+    ): ResultadoNota {
+        val errorEvaluacion = CalificacionLogica.validarEvaluacion(evaluacion)
+        val errorComentario = CalificacionLogica.validarComentario(comentario)
+        if (errorEvaluacion != null || errorComentario != null) {
+            return ResultadoNota(errorEvaluacion = errorEvaluacion, errorComentario = errorComentario)
         }
+        if (!RubricaLogica.evaluacionCompleta(rubrica, seleccion)) {
+            return ResultadoNota(errorGeneral = "Elige un nivel para cada criterio")
+        }
+
+        val obtenido = RubricaLogica.puntajeObtenido(rubrica, seleccion)
+        val maximo = RubricaLogica.puntajeMaximo(rubrica.criterios)
+        val peticion = CalificacionRequest(
+            alumnoId = alumnoId,
+            evaluacion = evaluacion.trim(),
+            nota = RubricaLogica.calcularNota(obtenido, maximo),
+            comentario = comentario.trim(),
+            rubricaNombre = rubrica.nombre,
+            puntajeObtenido = obtenido,
+            puntajeMaximo = maximo,
+            detalle = RubricaLogica.detalle(rubrica, seleccion)
+        )
+        return aResultadoNota(ejecutarLlamada { api.crearNota(peticion) })
+    }
+
+    private fun aResultadoNota(respuesta: ResultadoLlamada<CalificacionDto>): ResultadoNota = when (respuesta) {
+        is ResultadoLlamada.Exito -> ResultadoNota(exito = true)
+        is ResultadoLlamada.Fallo -> ResultadoNota(
+            errorEvaluacion = respuesta.errores["evaluacion"],
+            errorNota = respuesta.errores["nota"],
+            errorComentario = respuesta.errores["comentario"],
+            errorGeneral = if (respuesta.errores.keys.any { it in CAMPOS_NOTA }) null else mensajeDe(respuesta)
+        )
+        ResultadoLlamada.SinConexion -> ResultadoNota(errorGeneral = MENSAJE_SIN_CONEXION)
     }
 
     suspend fun eliminarNota(id: Long): String? = errorONull(ejecutarLlamada { api.eliminarNota(id) })

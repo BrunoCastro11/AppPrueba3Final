@@ -74,7 +74,11 @@ class FakeCalificacionApi : CalificacionApi {
     override suspend fun crearNota(request: CalificacionRequest): Response<CalificacionDto> {
         ultimaNota = request
         val nueva = CalificacionDto(
-            siguienteId++, request.alumnoId, request.evaluacion, request.nota, request.comentario, "01/12/2026 10:00"
+            siguienteId++, request.alumnoId, request.evaluacion, request.nota, request.comentario, "01/12/2026 10:00",
+            rubricaNombre = request.rubricaNombre,
+            puntajeObtenido = request.puntajeObtenido,
+            puntajeMaximo = request.puntajeMaximo,
+            detalle = request.detalle
         )
         return responder(nueva) { notas.add(0, nueva) }
     }

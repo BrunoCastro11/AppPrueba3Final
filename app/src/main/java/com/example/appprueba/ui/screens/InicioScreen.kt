@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
@@ -51,8 +52,10 @@ import com.example.appprueba.EditarActivity
 import com.example.appprueba.ui.components.TarjetaFeriados
 import com.example.appprueba.viewmodel.CalificacionesViewModel
 import com.example.appprueba.viewmodel.DocumentosViewModel
+import com.example.appprueba.viewmodel.EvaluarRubricaViewModel
 import com.example.appprueba.viewmodel.FeriadosViewModel
 import com.example.appprueba.viewmodel.InicioViewModel
+import com.example.appprueba.viewmodel.RubricasViewModel
 import com.example.appprueba.ui.theme.Blanco
 import com.example.appprueba.ui.theme.Dorado
 import com.example.appprueba.ui.theme.VerdeInstitucional
@@ -64,6 +67,8 @@ fun PantallaInicio(
     vm: InicioViewModel,
     documentosVm: DocumentosViewModel,
     calificacionesVm: CalificacionesViewModel,
+    rubricasVm: RubricasViewModel,
+    evaluarVm: EvaluarRubricaViewModel,
     feriadosVm: FeriadosViewModel
 ) {
     val contexto = LocalContext.current
@@ -81,6 +86,7 @@ fun PantallaInicio(
         "ver" -> "Ver documentos"
         "eliminar" -> "Eliminar documento"
         "calificar" -> "Calificar alumnos"
+        "rubricas" -> "Rúbricas"
         else -> "Inicio"
     }
 
@@ -118,7 +124,8 @@ fun PantallaInicio(
                 "cargar" -> PantallaCargar(documentosVm, onGuardado = { vm.irA("ver") })
                 "ver" -> PantallaVer(documentosVm)
                 "eliminar" -> PantallaEliminar(documentosVm)
-                "calificar" -> PantallaCalificar(calificacionesVm)
+                "calificar" -> PantallaCalificar(calificacionesVm, evaluarVm)
+                "rubricas" -> PantallaRubricas(rubricasVm)
                 else -> VistaBienvenida(vm.nombre, vm.rol, feriadosVm)
             }
         }
@@ -197,6 +204,13 @@ fun BarraInferior(seccion: String, onSeleccion: (String) -> Unit) {
             label = { Text("Calificar") },
             colors = colores
         )
+        NavigationBarItem(
+            selected = seccion == "rubricas",
+            onClick = { onSeleccion("rubricas") },
+            icon = { Icon(Icons.Filled.CheckCircle, contentDescription = null) },
+            label = { Text("Rúbricas") },
+            colors = colores
+        )
     }
 }
 
@@ -231,7 +245,7 @@ fun VistaBienvenida(nombre: String, rol: String, feriadosVm: FeriadosViewModel) 
             colors = CardDefaults.cardColors(containerColor = Blanco)
         ) {
             Text(
-                "Usa la barra inferior para cargar, ver o eliminar documentos, o para calificar alumnos. " +
+                "Usa la barra inferior para cargar, ver o eliminar documentos, crear rúbricas o calificar alumnos. " +
                     "Arriba puedes editar tus datos o cerrar sesión.",
                 modifier = Modifier.padding(20.dp),
                 style = MaterialTheme.typography.bodyLarge

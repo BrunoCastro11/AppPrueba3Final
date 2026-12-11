@@ -81,6 +81,11 @@ class CalificacionesViewModel(
         viewModelScope.launch { recargar() }
     }
 
+    // Vuelve a pedir alumnos y notas sin mostrar "Cargando" (p. ej. después de evaluar con una rúbrica).
+    fun actualizar() {
+        viewModelScope.launch { recargar() }
+    }
+
     fun reintentar() {
         viewModelScope.launch {
             cargando = true

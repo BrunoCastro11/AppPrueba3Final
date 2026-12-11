@@ -13,14 +13,18 @@ import com.example.appprueba.ui.screens.PantallaInicio
 import com.example.appprueba.ui.theme.AppPruebaTheme
 import com.example.appprueba.viewmodel.CalificacionesViewModel
 import com.example.appprueba.viewmodel.DocumentosViewModel
+import com.example.appprueba.viewmodel.EvaluarRubricaViewModel
 import com.example.appprueba.viewmodel.FeriadosViewModel
 import com.example.appprueba.viewmodel.InicioViewModel
+import com.example.appprueba.viewmodel.RubricasViewModel
 
 class InicioActivity : ComponentActivity() {
 
     private val inicioVm: InicioViewModel by viewModels()
     private val documentosVm: DocumentosViewModel by viewModels { FabricaDocumentos(application) }
     private val calificacionesVm: CalificacionesViewModel by viewModels()
+    private val rubricasVm: RubricasViewModel by viewModels()
+    private val evaluarVm: EvaluarRubricaViewModel by viewModels()
     private val feriadosVm: FeriadosViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,11 +39,13 @@ class InicioActivity : ComponentActivity() {
         inicioVm.iniciar(id, nombre, correo, rol)
         documentosVm.iniciar(correo)
         calificacionesVm.iniciar(correo)
+        rubricasVm.iniciar(correo)
+        evaluarVm.iniciar(correo)
         feriadosVm.iniciar()
 
         setContent {
             AppPruebaTheme {
-                PantallaInicio(inicioVm, documentosVm, calificacionesVm, feriadosVm)
+                PantallaInicio(inicioVm, documentosVm, calificacionesVm, rubricasVm, evaluarVm, feriadosVm)
             }
         }
     }

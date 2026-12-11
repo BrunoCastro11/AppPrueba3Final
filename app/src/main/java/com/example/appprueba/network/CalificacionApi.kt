@@ -23,7 +23,12 @@ data class CalificacionDto(
     val evaluacion: String,
     val nota: Double,
     val comentario: String,
-    val fecha: String
+    val fecha: String,
+    // Solo si la nota se calculó con una rúbrica (copia del resultado, no cambia si luego se edita la rúbrica).
+    val rubricaNombre: String? = null,
+    val puntajeObtenido: Int? = null,
+    val puntajeMaximo: Int? = null,
+    val detalle: String? = null
 )
 
 /** El propietario (correo del docente) solo se usa al crear; al actualizar el servidor lo ignora. */
@@ -37,7 +42,11 @@ data class CalificacionRequest(
     val alumnoId: Long,
     val evaluacion: String,
     val nota: Double,
-    val comentario: String
+    val comentario: String,
+    val rubricaNombre: String? = null,
+    val puntajeObtenido: Int? = null,
+    val puntajeMaximo: Int? = null,
+    val detalle: String? = null
 )
 
 /** Endpoints de calificaciones-service (puerto 8082). */

@@ -30,6 +30,9 @@ object RetrofitClient {
 
     val calificacionApi: CalificacionApi by lazy { crear(ApiConfig.CALIFICACIONES_URL, CalificacionApi::class.java) }
 
+    // Las rúbricas viven en el mismo servicio que alumnos y notas (puerto 8082).
+    val rubricaApi: RubricaApi by lazy { crear(ApiConfig.CALIFICACIONES_URL, RubricaApi::class.java) }
+
     // API externa: otra URL base y otra interfaz, separada de los microservicios propios.
     val feriadoApi: FeriadoApi by lazy { crear(ApiConfig.FERIADOS_URL, FeriadoApi::class.java) }
 }

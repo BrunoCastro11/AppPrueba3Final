@@ -19,7 +19,7 @@ class InicioViewModel : ViewModel() {
     var rol: String = ""
         private set
 
-    // Sección visible: "inicio", "cargar", "ver", "eliminar" o "calificar".
+    // Sección visible: "inicio", "cargar", "ver", "eliminar", "calificar" o "rubricas".
     var seccion by mutableStateOf("inicio")
         private set
 

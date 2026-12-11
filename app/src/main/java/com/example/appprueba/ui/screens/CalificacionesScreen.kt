@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -52,13 +53,15 @@ import com.example.appprueba.network.CalificacionDto
 import com.example.appprueba.ui.components.CampoFormulario
 import com.example.appprueba.ui.components.TarjetaPendiente
 import com.example.appprueba.ui.theme.Blanco
+import com.example.appprueba.ui.theme.Dorado
 import com.example.appprueba.ui.theme.RojoError
 import com.example.appprueba.ui.theme.VerdeInstitucional
 import com.example.appprueba.viewmodel.CalificacionesViewModel
+import com.example.appprueba.viewmodel.EvaluarRubricaViewModel
 
 
 @Composable
-fun PantallaCalificar(vm: CalificacionesViewModel) {
+fun PantallaCalificar(vm: CalificacionesViewModel, evaluarVm: EvaluarRubricaViewModel) {
     val contexto = LocalContext.current
 
     vm.alumnoParaNota?.let { alumno ->
@@ -66,6 +69,16 @@ fun PantallaCalificar(vm: CalificacionesViewModel) {
             vm = vm,
             alumno = alumno,
             onGuardada = { Toast.makeText(contexto, "Nota guardada", Toast.LENGTH_SHORT).show() }
+        )
+    }
+
+    if (evaluarVm.alumno != null) {
+        DialogoEvaluarRubrica(
+            vm = evaluarVm,
+            onGuardada = {
+                vm.actualizar()
+                Toast.makeText(contexto, "Nota guardada con rúbrica", Toast.LENGTH_SHORT).show()
+            }
         )
     }
 
@@ -167,6 +180,7 @@ fun PantallaCalificar(vm: CalificacionesViewModel) {
                     modifier = Modifier.animateItem(),
                     onAlternar = { vm.alternarExpandido(alumno.id) },
                     onAgregarNota = { vm.abrirDialogoNota(alumno) },
+                    onEvaluarConRubrica = { evaluarVm.abrir(alumno) },
                     onEditarAlumno = { vm.abrirDialogoEditarAlumno(alumno) },
                     onEliminarAlumno = { vm.pedirEliminarAlumno(alumno) },
                     onEditarNota = { nota -> vm.abrirDialogoEditarNota(nota) },
@@ -185,6 +199,7 @@ fun TarjetaAlumno(
     modifier: Modifier = Modifier,
     onAlternar: () -> Unit,
     onAgregarNota: () -> Unit,
+    onEvaluarConRubrica: () -> Unit,
     onEditarAlumno: () -> Unit,
     onEliminarAlumno: () -> Unit,
     onEditarNota: (CalificacionDto) -> Unit,
@@ -251,14 +266,27 @@ fun TarjetaAlumno(
                                     if (nota.comentario.isNotBlank()) {
                                         Text(nota.comentario, style = MaterialTheme.typography.bodyMedium)
                                     }
+                                    if (nota.rubricaNombre != null) {
+                                        Text(
+                                            "Rúbrica: ${nota.rubricaNombre} · ${nota.puntajeObtenido ?: 0}/${nota.puntajeMaximo ?: 0} pts",
+                                            color = VerdeInstitucional,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                        if (!nota.detalle.isNullOrBlank()) {
+                                            Text(nota.detalle, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
                                     Text(nota.fecha, style = MaterialTheme.typography.bodySmall)
                                 }
-                                IconButton(onClick = { onEditarNota(nota) }) {
-                                    Icon(
-                                        Icons.Filled.Edit,
-                                        contentDescription = "Editar nota ${nota.evaluacion}",
-                                        tint = VerdeInstitucional
-                                    )
+                                // Una nota calculada con rúbrica no se edita a mano: se elimina y se vuelve a evaluar.
+                                if (nota.rubricaNombre == null) {
+                                    IconButton(onClick = { onEditarNota(nota) }) {
+                                        Icon(
+                                            Icons.Filled.Edit,
+                                            contentDescription = "Editar nota ${nota.evaluacion}",
+                                            tint = VerdeInstitucional
+                                        )
+                                    }
                                 }
                                 IconButton(onClick = { onEliminarNota(nota) }) {
                                     Icon(
@@ -269,6 +297,16 @@ fun TarjetaAlumno(
                                 }
                             }
                         }
+                    }
+
+                    Button(
+                        onClick = onEvaluarConRubrica,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Dorado, contentColor = VerdeInstitucional)
+                    ) {
+                        Icon(Icons.Filled.CheckCircle, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Evaluar con rúbrica")
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
