@@ -1,43 +1,55 @@
 # Rúbricas
 
-App móvil (Android, Kotlin + Jetpack Compose) para docentes e instructores: carga de rúbricas, evaluación desde el teléfono y descarga en PDF.
+App móvil (Android, Kotlin + Jetpack Compose) para docentes e instructores: gestión de rúbricas, evaluación de alumnos desde el teléfono, calificaciones, documentos y soporte sin conexión.
 
-**Asignatura:** DSY1105 – Desarrollo de Aplicaciones Móviles · Evaluación Parcial 4
-**Estudiantes:** _(Bruno Castro - Vicente Vasquez)_
+**Asignatura:** DSY1105 – Desarrollo de Aplicaciones Móviles · Proyecto Final  
+**Estudiantes:** Bruno Castro - Vicente Vásquez
 
-Links de render:https://calificaciones-service.onrender.com
-                https://usuarios-service-pb3t.onrender.com
+**Servicios desplegados en Render:**
+- **Calificaciones y Rúbricas:** https://calificaciones-service.onrender.com
+- **Usuarios:** https://usuarios-service-pb3t.onrender.com
 
+---
 
+## Funcionalidades implementadas
 
-## Funcionalidades implementadas (avance 1)
+### Autenticación y gestión de usuarios
+- **Pantalla de bienvenida** (`BienvenidaActivity`) con acceso al inicio de sesión.
+- **Login y Registro** (`LoginScreen`, `RegistroScreen`) con validación por campo, íconos y mensajes animados (`animateColorAsState`, `AnimatedVisibility`), correo único y protección de contraseñas.
+- **Edición de perfil** (`EditarActivity`, `EditarScreen`): actualización de nombre y contraseña opcional.
+- **Soporte técnico:** botón "Llamar a soporte" con solicitud de permiso `CALL_PHONE`.
 
-- Login con correo Gmail y contraseña, consultando una base de datos Room (SQLite)
-- Usuarios guardados localmente (nombre, correo único, rol) con contraseña protegida con hash SHA-256 y sal
-- Validación por campo con ícono y mensaje visual
-- Lógica de validación y de acceso separada de la pantalla (`LoginLogica.kt`)
-- Animaciones: cambio de color del ícono (`animateColorAsState`) y aparición de mensajes (`AnimatedVisibility`)
-- `rememberSaveable` para conservar lo escrito al girar el dispositivo
-- Editar datos de usuario (`EditarActivity`): nombre y contraseña opcional
-- Cargar documentos (selector de archivos del sistema), ver (abrir con otra app) y eliminar (con confirmación), guardados en Room
-- Calificar alumnos: agregar alumnos, registrar notas (1,0 a 7,0) con comentario, promedio con color animado y eliminación con confirmación, guardados en Room (`CalificacionesUI.kt`, `CalificacionLogica.kt`)
-- Botón "Llamar a soporte" con solicitud del permiso CALL_PHONE
-- Vista de bienvenida (`InicioActivity`) con barra superior (inicio, editar datos, cerrar sesión) e inferior (cargar, ver, eliminar)
-- Registro de usuarios (`RegistroActivity`): nombre, correo, contraseña, confirmación y rol, con validación por campo y correo único
-- Pantalla de bienvenida (`BienvenidaActivity`) como primera pantalla, con acceso al login
-- Navegación a una segunda pantalla (`InicioActivity`) con `Intent`
+### Rúbricas y evaluaciones
+- **Gestión de rúbricas** (`RubricasScreen`, `RubricasViewModel`, `RubricaLogica`): creación, visualización y administración de rúbricas conectadas al backend.
+- **Evaluación con rúbricas** (`EvaluarRubricaDialogo`, `EvaluarRubricaViewModel`): aplicación de rúbricas directamente a los alumnos para calcular y registrar su evaluación.
 
-## Conexión con microservicios (Evaluación Parcial 4)
+### Alumnos, calificaciones y pruebas
+- **Gestión de alumnos y notas** (`CalificacionesScreen`, `CalificacionesViewModel`, `CalificacionLogica`): registro y edición de alumnos, ingreso de calificaciones (escala 1,0 a 7,0) con comentarios, sección de pruebas (`SeccionPruebas`, `PruebaLogica`), promedio con indicador visual y eliminación con confirmación.
+- **Foto de perfil de alumnos** (`DialogoFotoAlumno`, `AvatarAlumno`, `FotoAlumnoViewModel`, `ProcesadorFoto`, `FotoLogica`): captura/selección, procesamiento y visualización de avatares para cada alumno.
 
-Login, registro y edición de usuario usan **usuarios-service** (Spring Boot, puerto 8081) mediante Retrofit.
-La dirección del servidor se configura en `network/ApiConfig.kt` (`IP_SERVIDOR`):
+### Documentos y utilidades
+- **Gestión de documentos** (`DocumentosScreen`, `PantallaDocumentos`, `DocumentosViewModel`): carga mediante el selector de archivos del sistema, apertura con aplicaciones externas y eliminación con confirmación, persistidos localmente en Room.
+- **Consulta de feriados** (`TarjetaFeriados`, `FeriadosViewModel`, `FeriadoRepository`, `FeriadoLogica`): consumo de API externa de feriados para mostrar fechas relevantes en la pantalla de inicio.
 
-- **Teléfono físico:** IP del PC en la red WiFi (`ipconfig` > Dirección IPv4). PC y teléfono en la misma red.
-  Si no conecta, permitir los puertos 8081 y 8082 en el Firewall de Windows.
-- **Emulador:** `10.0.2.2`.
+### Modo sin conexión (Offline) y sincronización
+- **Trabajo offline** (`ServicioOffline`, `ModoSinConexion`, `OfflineRoom`, `AlmacenLocal`): almacenamiento local de datos y cola de operaciones pendientes (`OperacionPendiente`) para seguir operando sin internet (incluyendo inicio de sesión offline).
+- **Indicador de sincronización** (`BannerSincronizacion`, `SincronizacionViewModel`): banner en interfaz que informa el estado de conexión y sincroniza automáticamente los cambios pendientes al recuperar la red.
 
-Capas nuevas: `network/` (Retrofit y DTOs) y `data/UsuarioRepository.kt` (validación local + llamada a la API + manejo de errores).
-Pruebas: `UsuarioRepositoryTest` y `ViewModelsTest` usan una API falsa (`FakeUsuarioApi`), sin emulador ni servidor.
+---
+
+## Conexión con microservicios y red
+
+La capa de red (`network/`) utiliza **Retrofit** (`RetrofitClient.kt`) y un manejador centralizado de llamadas (`LlamadaApi.kt`) para comunicarse con:
+- **Usuarios (`UsuarioApi`)**: login, registro y edición de perfil.
+- **Calificaciones (`CalificacionApi`)**: alumnos, pruebas y notas.
+- **Rúbricas (`RubricaApi`)**: creación, consulta y evaluación de rúbricas.
+- **Feriados (`FeriadoApi`)**: consulta de días feriados.
+
+La configuración de endpoints se encuentra en `network/ApiConfig.kt`:
+- **Producción:** servicios desplegados en Render.
+- **Desarrollo local:** IP del PC en red WiFi (teléfono físico) o `10.0.2.2` (emulador).
+
+---
 
 ## Usuarios ficticios de prueba
 
@@ -46,48 +58,54 @@ Pruebas: `UsuarioRepositoryTest` y `ViewModelsTest` usan una API falsa (`FakeUsu
 | docente.demo@gmail.com | docente123 |
 | instructor.demo@gmail.com | instructor123 |
 
-## Arquitectura (MVVM)
+---
 
-La app separa **Modelo, Vista y ViewModel** para que la interfaz no contenga lógica:
+## Arquitectura (MVVM + Repositorios)
 
-- **Vista (`ui/`)**: solo dibuja el estado y avisa de las acciones del usuario. Las pantallas no validan ni consultan la base de datos.
-- **ViewModel (`viewmodel/`)**: guarda el estado (campos, errores, listas) con `mutableStateOf`, sobrevive a giros de pantalla y llama a la lógica.
-- **Modelo (`data/` y `logic/`)**: entidades y DAOs de Room, y las validaciones y reglas de negocio, sin depender de Compose.
+La aplicación separa responsabilidades en capas independientes para mantener la interfaz libre de lógica de negocio y facilitar las pruebas unitarias:
 
-```
+- **Vista (`ui/`)**: pantallas y componentes en Jetpack Compose; solo renderizan el estado y notifican eventos.
+- **ViewModel (`viewmodel/`)**: gestiona el estado de cada pantalla, sobrevive a cambios de configuración y coordina los repositorios y la lógica.
+- **Lógica (`logic/`)**: validaciones y reglas de negocio puras en Kotlin (sin dependencias de Compose ni Android).
+- **Datos y Red (`data/` y `network/`)**: repositorios que combinan llamadas Retrofit, almacenamiento local con Room (`AppDatabase`, `BaseDatos`), caché offline y sincronización.
+
+```text
 app/src/main/java/com/example/appprueba/
-├── BienvenidaActivity.kt   Primera pantalla (bienvenida)
-├── MainActivity.kt         Activity del login (delgada)
-├── RegistroActivity.kt     Activity del registro (delgada)
-├── EditarActivity.kt       Activity de edición de datos (delgada)
-├── InicioActivity.kt       Activity principal (crea los ViewModels)
-├── data/                   MODELO: persistencia local con Room
-│   ├── AppDatabase.kt      Base de datos (versión 4)
-│   ├── BaseDatos.kt        Instancia única y migraciones
-│   ├── Usuario.kt / UsuarioDAO.kt
+├── App.kt                        Inicialización global de la aplicación
+├── BienvenidaActivity.kt         Pantalla inicial de bienvenida
+├── MainActivity.kt               Activity de login
+├── RegistroActivity.kt           Activity de registro
+├── EditarActivity.kt             Activity de edición de usuario
+├── InicioActivity.kt             Activity principal (navegación y ViewModels)
+├── data/                         Repositorios, Room y soporte offline
+│   ├── AppDatabase.kt / BaseDatos.kt
 │   ├── Documento.kt / DocumentoDAO.kt
-│   └── Alumno.kt / Calificacion.kt / AlumnoDAO.kt
-├── logic/                  MODELO: validaciones y reglas (sin Compose)
-│   ├── LoginLogica.kt      Login, registro, hash de contraseñas
-│   ├── DocumentoLogica.kt  Validación de documentos
-│   └── CalificacionLogica.kt  Validación de notas y promedio
-├── viewmodel/              VIEWMODEL: estado y acciones de cada pantalla
-│   ├── LoginViewModel.kt
-│   ├── RegistroViewModel.kt
-│   ├── EditarViewModel.kt
-│   ├── InicioViewModel.kt
-│   ├── DocumentosViewModel.kt
-│   └── CalificacionesViewModel.kt
-└── ui/                     VISTA: solo interfaz
-    ├── components/         Componentes reutilizables (CampoFormulario, tarjetas)
-    ├── screens/            Pantallas (Login, Registro, Editar, Inicio, Documentos, Calificaciones)
-    └── theme/              Colores, tema y tipografía
-```
-
-Pruebas unitarias de la lógica en `app/src/test/.../LogicaTest.kt` (se ejecutan sin emulador).
-
-## Cómo ejecutar
-
-1. Abrir la carpeta del proyecto en Android Studio (**File > Open**).
-2. Esperar la sincronización de Gradle (mismas versiones que los ejemplos del curso).
-3. Ejecutar en un emulador o dispositivo con Android 13 (API 33) o superior.
+│   ├── UsuarioRepository.kt
+│   ├── CalificacionRepository.kt
+│   ├── RubricaRepository.kt
+│   ├── FeriadoRepository.kt
+│   ├── LlamadaApi.kt
+│   ├── ProcesadorFoto.kt
+│   └── AlmacenLocal.kt / OfflineRoom.kt / OperacionPendiente.kt / ServicioLocal.kt / ServicioOffline.kt
+├── logic/                        Reglas de negocio y validaciones puras
+│   ├── LoginLogica.kt
+│   ├── CalificacionLogica.kt
+│   ├── PruebaLogica.kt
+│   ├── RubricaLogica.kt
+│   ├── DocumentoLogica.kt
+│   ├── FotoLogica.kt
+│   └── FeriadoLogica.kt
+├── network/                      Clientes Retrofit y manejo de conectividad
+│   ├── ApiConfig.kt / RetrofitClient.kt
+│   ├── UsuarioApi.kt / CalificacionApi.kt / RubricaApi.kt / FeriadoApi.kt
+│   └── ModoSinConexion.kt
+├── viewmodel/                    Estado y acciones por módulo
+│   ├── LoginViewModel.kt / RegistroViewModel.kt / EditarViewModel.kt
+│   ├── InicioViewModel.kt / SincronizacionViewModel.kt
+│   ├── CalificacionesViewModel.kt / FotoAlumnoViewModel.kt
+│   ├── RubricasViewModel.kt / EvaluarRubricaViewModel.kt
+│   ├── DocumentosViewModel.kt / FeriadosViewModel.kt
+└── ui/                           Interfaz Jetpack Compose
+    ├── components/               AvatarAlumno, BannerSincronizacion, CampoFormulario, TarjetaFeriados, etc.
+    ├── screens/                  Login, Registro, Editar, Inicio, Calificaciones, Rubricas, Documentos y diálogos
+    └── theme/                    Colores, tema y tipografía
