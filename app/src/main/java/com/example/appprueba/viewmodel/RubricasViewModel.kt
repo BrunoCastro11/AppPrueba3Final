@@ -64,15 +64,16 @@ class RubricasViewModel(
         viewModelScope.launch { recargar() }
     }
 
+    // Vuelve a pedir las rúbricas sin mostrar "Cargando" (p. ej. después de sincronizar).
+    fun actualizar() {
+        viewModelScope.launch { recargar() }
+    }
+
     fun reintentar() {
         viewModelScope.launch {
             cargando = true
             recargar()
         }
-    }
-
-    fun refrescar() {
-        if (iniciado) viewModelScope.launch { recargar() }
     }
 
     private suspend fun recargar() {

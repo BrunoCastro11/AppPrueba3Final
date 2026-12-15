@@ -65,6 +65,32 @@ object BaseDatos {
         }
     }
 
+    // Modo sin conexión: copia local de los datos, cola de cambios pendientes y sesión guardada.
+    private val MIGRACION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `cache_entrada` (" +
+                    "`clave` TEXT NOT NULL, " +
+                    "`json` TEXT NOT NULL, " +
+                    "PRIMARY KEY(`clave`))"
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `pendientes` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`json` TEXT NOT NULL)"
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `sesiones` (" +
+                    "`correo` TEXT NOT NULL, " +
+                    "`usuarioId` INTEGER NOT NULL, " +
+                    "`nombre` TEXT NOT NULL, " +
+                    "`rol` TEXT NOT NULL, " +
+                    "`credencial` TEXT NOT NULL, " +
+                    "PRIMARY KEY(`correo`))"
+            )
+        }
+    }
+
     @Volatile
     private var instancia: AppDatabase? = null
 
@@ -74,7 +100,7 @@ object BaseDatos {
                 context.applicationContext,
                 AppDatabase::class.java,
                 "rubricas.db"
-            ).addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6).build().also { instancia = it }
+            ).addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7).build().also { instancia = it }
         }
     }
 }

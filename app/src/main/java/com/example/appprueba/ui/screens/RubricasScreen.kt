@@ -193,7 +193,8 @@ fun TarjetaRubrica(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(rubrica.nombre, color = VerdeInstitucional, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "${rubrica.criterios.size} criterio(s) · ${rubrica.puntajeMaximo} puntos",
+                        "${rubrica.criterios.size} criterio(s) · ${rubrica.puntajeMaximo} puntos" +
+                            if (rubrica.id < 0) " · sin sincronizar" else "",
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }

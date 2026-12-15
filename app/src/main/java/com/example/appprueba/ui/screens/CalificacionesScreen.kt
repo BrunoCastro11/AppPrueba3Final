@@ -1,5 +1,16 @@
 package com.example.appprueba.ui.screens
 
+import com.example.appprueba.viewmodel.FotoAlumnoViewModel
+import com.example.appprueba.ui.components.AvatarAlumno
+import androidx.compose.runtime.LaunchedEffect
+import com.example.appprueba.ui.theme.VerdeClaro
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -61,8 +72,17 @@ import com.example.appprueba.viewmodel.EvaluarRubricaViewModel
 
 
 @Composable
-fun PantallaCalificar(vm: CalificacionesViewModel, evaluarVm: EvaluarRubricaViewModel) {
+fun PantallaCalificar(
+    vm: CalificacionesViewModel,
+    evaluarVm: EvaluarRubricaViewModel,
+    fotoVm: FotoAlumnoViewModel
+) {
     val contexto = LocalContext.current
+
+    // Las fotos guardadas se leen cada vez que cambia la lista de alumnos.
+    LaunchedEffect(vm.alumnos) { fotoVm.cargar(vm.alumnos) }
+
+    fotoVm.alumnoEnFoto?.let { alumno -> DialogoFotoAlumno(vm = fotoVm, alumno = alumno) }
 
     vm.alumnoParaNota?.let { alumno ->
         DialogoNota(
@@ -177,7 +197,9 @@ fun PantallaCalificar(vm: CalificacionesViewModel, evaluarVm: EvaluarRubricaView
                     alumno = alumno,
                     notas = vm.notasDe(alumno.id),
                     expandido = vm.expandidoId == alumno.id,
+                    rutaFoto = fotoVm.fotos[alumno.id],
                     modifier = Modifier.animateItem(),
+                    onFoto = { fotoVm.abrir(alumno) },
                     onAlternar = { vm.alternarExpandido(alumno.id) },
                     onAgregarNota = { vm.abrirDialogoNota(alumno) },
                     onEvaluarConRubrica = { evaluarVm.abrir(alumno) },
@@ -196,7 +218,9 @@ fun TarjetaAlumno(
     alumno: AlumnoDto,
     notas: List<CalificacionDto>,
     expandido: Boolean,
+    rutaFoto: String?,
     modifier: Modifier = Modifier,
+    onFoto: () -> Unit,
     onAlternar: () -> Unit,
     onAgregarNota: () -> Unit,
     onEvaluarConRubrica: () -> Unit,
@@ -231,17 +255,35 @@ fun TarjetaAlumno(
                     .clickable(onClick = onAlternar),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.Person, contentDescription = null, tint = VerdeInstitucional)
-                Spacer(modifier = Modifier.width(8.dp))
+                // Foto del alumno (o su inicial). Al tocarla se abre la ventana para cambiarla.
+                AvatarAlumno(
+                    nombre = alumno.nombre,
+                    ruta = rutaFoto,
+                    tamano = 48.dp,
+                    modifier = Modifier.clickable(onClickLabel = "Cambiar foto de ${alumno.nombre}", onClick = onFoto),
+                    mostrarAgregar = true
+                )
+                Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(alumno.nombre, color = VerdeInstitucional, style = MaterialTheme.typography.titleMedium)
-                    Text("${notas.size} evaluación(es)", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        if (alumno.id < 0) "${notas.size} evaluación(es) · sin sincronizar" else "${notas.size} evaluación(es)",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
-                Text(
-                    text = if (promedio == null) "Sin notas" else CalificacionLogica.formatearNota(promedio),
-                    color = colorPromedio,
-                    style = MaterialTheme.typography.titleLarge
-                )
+                // El promedio va en una etiqueta del color de aprobación.
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colorPromedio.copy(alpha = 0.12f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = if (promedio == null) "Sin notas" else CalificacionLogica.formatearNota(promedio),
+                        color = colorPromedio,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
             }
 
             AnimatedVisibility(
@@ -272,11 +314,25 @@ fun TarjetaAlumno(
                                             color = VerdeInstitucional,
                                             style = MaterialTheme.typography.bodySmall
                                         )
+                                        if ((nota.puntajeMaximo ?: 0) > 0) {
+                                            LinearProgressIndicator(
+                                                progress = { (nota.puntajeObtenido ?: 0).toFloat() / (nota.puntajeMaximo ?: 1) },
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(6.dp)
+                                                    .clip(RoundedCornerShape(3.dp)),
+                                                color = VerdeInstitucional,
+                                                trackColor = VerdeClaro
+                                            )
+                                        }
                                         if (!nota.detalle.isNullOrBlank()) {
                                             Text(nota.detalle, style = MaterialTheme.typography.bodySmall)
                                         }
                                     }
-                                    Text(nota.fecha, style = MaterialTheme.typography.bodySmall)
+                                    Text(
+                                        if (nota.id < 0) "${nota.fecha} · sin sincronizar" else nota.fecha,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
                                 }
                                 // Una nota calculada con rúbrica no se edita a mano: se elimina y se vuelve a evaluar.
                                 if (nota.rubricaNombre == null) {

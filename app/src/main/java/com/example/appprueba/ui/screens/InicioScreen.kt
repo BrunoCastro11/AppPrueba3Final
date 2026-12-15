@@ -1,8 +1,17 @@
 package com.example.appprueba.ui.screens
 
-import androidx.compose.ui.graphics.Color
+import com.example.appprueba.viewmodel.FotoAlumnoViewModel
+import com.example.appprueba.viewmodel.SincronizacionViewModel
+import com.example.appprueba.ui.theme.RojoError
+import com.example.appprueba.ui.theme.VerdeOscuro
+import com.example.appprueba.ui.components.TarjetaDato
+import com.example.appprueba.ui.components.BannerSincronizacion
+import com.example.appprueba.logic.CalificacionLogica
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.runtime.LaunchedEffect
-import com.example.appprueba.network.EstadoConexion
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -72,9 +81,22 @@ fun PantallaInicio(
     calificacionesVm: CalificacionesViewModel,
     rubricasVm: RubricasViewModel,
     evaluarVm: EvaluarRubricaViewModel,
-    feriadosVm: FeriadosViewModel
+    feriadosVm: FeriadosViewModel,
+    sincronizacionVm: SincronizacionViewModel,
+    fotoVm: FotoAlumnoViewModel
 ) {
     val contexto = LocalContext.current
+    val servicio = sincronizacionVm.servicio
+
+    // Cuando una sincronización cambia datos, las listas se vuelven a pedir.
+    if (servicio != null) {
+        LaunchedEffect(servicio.version) {
+            if (servicio.version > 0) {
+                calificacionesVm.actualizar()
+                rubricasVm.actualizar()
+            }
+        }
+    }
 
     val lanzadorEditar = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -93,13 +115,9 @@ fun PantallaInicio(
         else -> "Inicio"
     }
 
-    LaunchedEffect(vm.seccion, EstadoConexion.version.intValue) {
-        calificacionesVm.refrescar()
-        rubricasVm.refrescar()
-    }
-
     Scaffold(
         topBar = {
+            Column {
             BarraSuperior(
                 titulo = titulo,
                 onInicio = { vm.irA("inicio") },
@@ -117,27 +135,41 @@ fun PantallaInicio(
                     contexto.startActivity(intent)
                 }
             )
+            if (servicio != null) {
+                BannerSincronizacion(
+                    servicio = servicio,
+                    onSincronizar = { sincronizacionVm.sincronizarAhora() },
+                    onDescartar = { sincronizacionVm.descartarAviso() }
+                )
+            }
+            }
         },
         bottomBar = {
             BarraInferior(seccion = vm.seccion, onSeleccion = { vm.irA(it) })
         }
     ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno)) {
-        AvisoConexion()
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(relleno)
                 .padding(16.dp)
         ) {
             when (vm.seccion) {
                 "cargar" -> PantallaCargar(documentosVm, onGuardado = { vm.irA("ver") })
                 "ver" -> PantallaVer(documentosVm)
                 "eliminar" -> PantallaEliminar(documentosVm)
-                "calificar" -> PantallaCalificar(calificacionesVm, evaluarVm)
+                "calificar" -> PantallaCalificar(calificacionesVm, evaluarVm, fotoVm)
                 "rubricas" -> PantallaRubricas(rubricasVm)
-                else -> VistaBienvenida(vm.nombre, vm.rol, feriadosVm)
+                else -> VistaBienvenida(
+                    nombre = vm.nombre,
+                    rol = vm.rol,
+                    alumnos = calificacionesVm.alumnos.size,
+                    notas = calificacionesVm.notas.size,
+                    rubricas = rubricasVm.rubricas.size,
+                    promedio = CalificacionLogica.promedio(calificacionesVm.notas),
+                    feriadosVm = feriadosVm
+                )
             }
-        }
         }
     }
 }
@@ -152,7 +184,7 @@ fun BarraSuperior(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(VerdeInstitucional)
+            .background(Brush.horizontalGradient(listOf(VerdeOscuro, VerdeInstitucional)))
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -225,29 +257,63 @@ fun BarraInferior(seccion: String, onSeleccion: (String) -> Unit) {
 }
 
 @Composable
-fun VistaBienvenida(nombre: String, rol: String, feriadosVm: FeriadosViewModel) {
+fun VistaBienvenida(
+    nombre: String,
+    rol: String,
+    alumnos: Int,
+    notas: Int,
+    rubricas: Int,
+    promedio: Double?,
+    feriadosVm: FeriadosViewModel
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = VerdeInstitucional),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        // Encabezado con degradado institucional.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(Brush.horizontalGradient(listOf(VerdeInstitucional, VerdeOscuro)))
+                .padding(20.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Bienvenido/a", color = Dorado, style = MaterialTheme.typography.titleMedium)
                 Text(nombre, color = Blanco, style = MaterialTheme.typography.headlineMedium)
                 Text(
                     if (rol == "INSTRUCTOR") "Instructor" else "Docente",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Blanco
+                    color = Blanco.copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.bodyLarge
                 )
+            }
+        }
+
+        // Resumen de lo que hay guardado.
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TarjetaDato(alumnos.toString(), "Alumnos", Icons.Filled.Person, Modifier.weight(1f))
+            TarjetaDato(notas.toString(), "Notas", Icons.Filled.Star, Modifier.weight(1f))
+            TarjetaDato(rubricas.toString(), "Rúbricas", Icons.Filled.CheckCircle, Modifier.weight(1f))
+        }
+
+        if (promedio != null) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Blanco)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Promedio general", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(
+                        CalificacionLogica.formatearNota(promedio),
+                        color = if (CalificacionLogica.aprobado(promedio)) VerdeInstitucional else RojoError,
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                }
             }
         }
 
@@ -257,7 +323,7 @@ fun VistaBienvenida(nombre: String, rol: String, feriadosVm: FeriadosViewModel) 
         ) {
             Text(
                 "Usa la barra inferior para cargar, ver o eliminar documentos, crear rúbricas o calificar alumnos. " +
-                    "Arriba puedes editar tus datos o cerrar sesión.",
+                    "Todo funciona también sin conexión: los cambios se envían cuando vuelve la red.",
                 modifier = Modifier.padding(20.dp),
                 style = MaterialTheme.typography.bodyLarge
             )
@@ -337,22 +403,4 @@ fun TarjetaSoporte() {
             }
         }
     }
-}
-
-@Composable
-fun AvisoConexion() {
-    val sin = EstadoConexion.sinConexion.value
-    val pendientes = EstadoConexion.pendientes.intValue
-    val rechazados = EstadoConexion.rechazados.intValue
-    if (!sin && pendientes == 0 && rechazados == 0) return
-    val partes = listOfNotNull(
-        "Sin conexión".takeIf { sin },
-        "Cambios por enviar: $pendientes".takeIf { pendientes > 0 },
-        "Rechazados por el servidor: $rechazados".takeIf { rechazados > 0 }
-    )
-    Text(
-        partes.joinToString(". "),
-        modifier = Modifier.fillMaxWidth().background(Dorado).padding(horizontal = 16.dp, vertical = 8.dp),
-        color = Color.Black
-    )
 }

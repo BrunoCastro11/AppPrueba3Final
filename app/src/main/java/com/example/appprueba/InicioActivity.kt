@@ -1,5 +1,8 @@
 package com.example.appprueba
 
+import com.example.appprueba.viewmodel.FotoAlumnoViewModel
+import com.example.appprueba.viewmodel.SincronizacionViewModel
+import com.example.appprueba.data.ServicioLocal
 import android.app.Application
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -26,6 +29,8 @@ class InicioActivity : ComponentActivity() {
     private val rubricasVm: RubricasViewModel by viewModels()
     private val evaluarVm: EvaluarRubricaViewModel by viewModels()
     private val feriadosVm: FeriadosViewModel by viewModels()
+    private val sincronizacionVm: SincronizacionViewModel by viewModels()
+    private val fotoVm: FotoAlumnoViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,16 +41,21 @@ class InicioActivity : ComponentActivity() {
         val correo = intent.getStringExtra("correo") ?: ""
         val rol = intent.getStringExtra("rol") ?: ""
 
+        // Almacenamiento local y cola de cambios: se inician antes que los ViewModels que los usan.
+        ServicioLocal.iniciar(applicationContext)
+        ServicioLocal.actual?.usarCuenta(correo)
+
         inicioVm.iniciar(id, nombre, correo, rol)
         documentosVm.iniciar(correo)
         calificacionesVm.iniciar(correo)
         rubricasVm.iniciar(correo)
         evaluarVm.iniciar(correo)
         feriadosVm.iniciar()
+        sincronizacionVm.iniciar()
 
         setContent {
             AppPruebaTheme {
-                PantallaInicio(inicioVm, documentosVm, calificacionesVm, rubricasVm, evaluarVm, feriadosVm)
+                PantallaInicio(inicioVm, documentosVm, calificacionesVm, rubricasVm, evaluarVm, feriadosVm, sincronizacionVm, fotoVm)
             }
         }
     }
