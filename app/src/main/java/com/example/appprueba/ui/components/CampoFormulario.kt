@@ -7,7 +7,13 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
@@ -41,6 +47,9 @@ fun CampoFormulario(
         label = "Color ícono $etiqueta"
     )
 
+    // Solo las contraseñas usan este estado: permite verlas u ocultarlas.
+    var visible by remember { mutableStateOf(false) }
+
     TextField(
         value = valor,
         onValueChange = onCambio,
@@ -48,11 +57,18 @@ fun CampoFormulario(
         singleLine = true,
         isError = error != null,
         keyboardOptions = KeyboardOptions(keyboardType = teclado),
-        visualTransformation = if (oculto) PasswordVisualTransformation() else VisualTransformation.None,
+        visualTransformation = if (oculto && !visible) PasswordVisualTransformation() else VisualTransformation.None,
         leadingIcon = { Icon(icono, contentDescription = null, tint = colorIcono) },
         trailingIcon = {
-            if (error != null) {
-                Icon(Icons.Filled.Warning, contentDescription = "Campo con error", tint = RojoError)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (oculto) {
+                    TextButton(onClick = { visible = !visible }) {
+                        Text(if (visible) "Ocultar" else "Mostrar", color = VerdeInstitucional)
+                    }
+                }
+                if (error != null) {
+                    Icon(Icons.Filled.Warning, contentDescription = "Campo con error", tint = RojoError)
+                }
             }
         },
         modifier = Modifier.fillMaxWidth()

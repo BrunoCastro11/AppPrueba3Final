@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.appprueba.data.CalificacionRepository
 import com.example.appprueba.logic.CalificacionLogica
+import com.example.appprueba.logic.Prueba
+import com.example.appprueba.logic.PruebaLogica
 import com.example.appprueba.network.AlumnoDto
 import com.example.appprueba.network.CalificacionDto
 import kotlinx.coroutines.launch
@@ -73,6 +75,31 @@ class CalificacionesViewModel(
     // Alumno que espera confirmación para ser eliminado.
     var alumnoPorEliminar by mutableStateOf<AlumnoDto?>(null)
         private set
+
+    // Vista "Por prueba".
+    var verPorPrueba by mutableStateOf(false)
+        private set
+    var nombrePrueba by mutableStateOf("")
+        private set
+    var errorPrueba by mutableStateOf<String?>(null)
+        private set
+    private var pruebasNuevas by mutableStateOf<List<String>>(emptyList())
+
+    val pruebas: List<Prueba>
+        get() = PruebaLogica.agrupar(notas, pruebasNuevas)
+
+    fun cambiarVista(porPrueba: Boolean) { verPorPrueba = porPrueba }
+
+    fun onNombrePruebaCambio(valor: String) { nombrePrueba = valor; errorPrueba = null }
+
+    fun crearPrueba() {
+        val limpio = nombrePrueba.trim()
+        errorPrueba = CalificacionLogica.validarEvaluacion(limpio)
+            ?: if (pruebas.any { PruebaLogica.clave(it.nombre) == PruebaLogica.clave(limpio) }) "Esa prueba ya existe" else null
+        if (errorPrueba != null) return
+        pruebasNuevas = listOf(limpio) + pruebasNuevas
+        nombrePrueba = ""
+    }
 
     fun iniciar(correo: String) {
         if (iniciado) return
@@ -193,9 +220,9 @@ class CalificacionesViewModel(
 
     // ----- Notas -----
 
-    fun abrirDialogoNota(alumno: AlumnoDto) {
+    fun abrirDialogoNota(alumno: AlumnoDto, prueba: String = "") {
         notaEnEdicion = null
-        evaluacion = ""
+        evaluacion = prueba
         notaTexto = ""
         comentario = ""
         limpiarErroresNota()
@@ -230,6 +257,10 @@ class CalificacionesViewModel(
     fun guardarNota(onListo: () -> Unit) {
         val alumno = alumnoParaNota ?: return
         if (ocupado) return
+        if (PruebaLogica.yaTieneNota(notas, alumno.id, evaluacion, notaEnEdicion?.id)) {
+            errorEvaluacion = "Ya tiene nota en esta prueba: edítala"
+            return
+        }
         viewModelScope.launch {
             ocupado = true
             try {

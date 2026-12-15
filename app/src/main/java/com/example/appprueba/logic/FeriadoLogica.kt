@@ -38,4 +38,37 @@ object FeriadoLogica {
         } catch (e: Exception) {
             fechaIso
         }
+
+    /** Días que faltan desde [hoy] hasta [fechaIso] (0 = hoy). Null si no se puede leer. */
+    fun diasHasta(fechaIso: String, hoy: String = hoy()): Int? =
+        try {
+            val formato = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val desde = formato.parse(hoy)
+            val hasta = formato.parse(fechaIso)
+            if (desde == null || hasta == null) null
+            else Math.round((hasta.time - desde.time) / 86_400_000.0).toInt()
+        } catch (e: Exception) {
+            null
+        }
+
+    /** 0 -> "Hoy", 1 -> "Mañana", 12 -> "En 12 días". */
+    fun etiquetaDias(dias: Int?): String = when {
+        dias == null -> ""
+        dias <= 0 -> "Hoy"
+        dias == 1 -> "Mañana"
+        else -> "En $dias días"
+    }
+
+    /** "2026-12-08" -> "8". */
+    fun dia(fechaIso: String): String = fechaIso.takeLast(2).toIntOrNull()?.toString() ?: ""
+
+    /** "2026-12-08" -> "DIC". */
+    fun mesCorto(fechaIso: String): String =
+        try {
+            val fecha = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(fechaIso)
+            if (fecha == null) ""
+            else SimpleDateFormat("MMM", Locale.forLanguageTag("es-CL")).format(fecha).trimEnd('.').uppercase()
+        } catch (e: Exception) {
+            ""
+        }
 }

@@ -13,6 +13,26 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.Manifest
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.example.appprueba.ui.components.LocalAvisos
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.appprueba.ui.theme.DoradoClaro
+import com.example.appprueba.ui.theme.VerdeClaro
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -107,15 +127,34 @@ fun PantallaInicio(
     }
 
     val titulo = when (vm.seccion) {
-        "cargar" -> "Cargar documentos"
-        "ver" -> "Ver documentos"
-        "eliminar" -> "Eliminar documento"
+        "documentos" -> "Documentos"
         "calificar" -> "Calificar alumnos"
         "rubricas" -> "Rúbricas"
         else -> "Inicio"
     }
 
+    // Avisos breves (Snackbar) que las pantallas de cada sección pueden pedir con LocalAvisos.
+    val snackbar = remember { SnackbarHostState() }
+    val alcance = rememberCoroutineScope()
+    val mostrarAviso: (String) -> Unit = { texto ->
+        alcance.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(texto)
+        }
+    }
+
+    CompositionLocalProvider(LocalAvisos provides mostrarAviso) {
     Scaffold(
+        snackbarHost = {
+            SnackbarHost(snackbar) { datos ->
+                Snackbar(
+                    snackbarData = datos,
+                    containerColor = VerdeInstitucional,
+                    contentColor = Blanco,
+                    actionColor = Dorado
+                )
+            }
+        },
         topBar = {
             Column {
             BarraSuperior(
@@ -154,23 +193,29 @@ fun PantallaInicio(
                 .padding(relleno)
                 .padding(16.dp)
         ) {
-            when (vm.seccion) {
-                "cargar" -> PantallaCargar(documentosVm, onGuardado = { vm.irA("ver") })
-                "ver" -> PantallaVer(documentosVm)
-                "eliminar" -> PantallaEliminar(documentosVm)
-                "calificar" -> PantallaCalificar(calificacionesVm, evaluarVm, fotoVm)
-                "rubricas" -> PantallaRubricas(rubricasVm)
-                else -> VistaBienvenida(
-                    nombre = vm.nombre,
-                    rol = vm.rol,
-                    alumnos = calificacionesVm.alumnos.size,
-                    notas = calificacionesVm.notas.size,
-                    rubricas = rubricasVm.rubricas.size,
-                    promedio = CalificacionLogica.promedio(calificacionesVm.notas),
-                    feriadosVm = feriadosVm
-                )
+            Crossfade(
+                targetState = vm.seccion,
+                animationSpec = tween(durationMillis = 300),
+                label = "Cambio de sección"
+            ) { seccionActual ->
+                when (seccionActual) {
+                    "documentos" -> PantallaDocumentos(documentosVm)
+                    "calificar" -> PantallaCalificar(calificacionesVm, evaluarVm, fotoVm)
+                    "rubricas" -> PantallaRubricas(rubricasVm)
+                    else -> VistaBienvenida(
+                        nombre = vm.nombre,
+                        rol = vm.rol,
+                        alumnos = calificacionesVm.alumnos.size,
+                        notas = calificacionesVm.notas.size,
+                        rubricas = rubricasVm.rubricas.size,
+                        promedio = CalificacionLogica.promedio(calificacionesVm.notas),
+                        feriadosVm = feriadosVm,
+                        onIr = { vm.irA(it) }
+                    )
+                }
             }
         }
+    }
     }
 }
 
@@ -219,24 +264,17 @@ fun BarraInferior(seccion: String, onSeleccion: (String) -> Unit) {
 
     NavigationBar(containerColor = VerdeInstitucional) {
         NavigationBarItem(
-            selected = seccion == "cargar",
-            onClick = { onSeleccion("cargar") },
-            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            label = { Text("Cargar") },
+            selected = seccion == "inicio",
+            onClick = { onSeleccion("inicio") },
+            icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+            label = { Text("Inicio") },
             colors = colores
         )
         NavigationBarItem(
-            selected = seccion == "ver",
-            onClick = { onSeleccion("ver") },
+            selected = seccion == "documentos",
+            onClick = { onSeleccion("documentos") },
             icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
-            label = { Text("Ver") },
-            colors = colores
-        )
-        NavigationBarItem(
-            selected = seccion == "eliminar",
-            onClick = { onSeleccion("eliminar") },
-            icon = { Icon(Icons.Filled.Delete, contentDescription = null) },
-            label = { Text("Eliminar") },
+            label = { Text("Documentos") },
             colors = colores
         )
         NavigationBarItem(
@@ -264,7 +302,8 @@ fun VistaBienvenida(
     notas: Int,
     rubricas: Int,
     promedio: Double?,
-    feriadosVm: FeriadosViewModel
+    feriadosVm: FeriadosViewModel,
+    onIr: (String) -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -272,22 +311,43 @@ fun VistaBienvenida(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Encabezado con degradado institucional.
+        // Encabezado con degradado institucional, inicial del nombre y rol.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(Brush.horizontalGradient(listOf(VerdeInstitucional, VerdeOscuro)))
                 .padding(20.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Bienvenido/a", color = Dorado, style = MaterialTheme.typography.titleMedium)
-                Text(nombre, color = Blanco, style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    if (rol == "INSTRUCTOR") "Instructor" else "Docente",
-                    color = Blanco.copy(alpha = 0.85f),
-                    style = MaterialTheme.typography.bodyLarge
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.size(56.dp).clip(CircleShape).background(Dorado),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        nombre.trim().take(1).uppercase().ifEmpty { "R" },
+                        color = VerdeOscuro,
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Hola,", color = Dorado, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        nombre.trim().substringBefore(" ").ifEmpty { "bienvenido/a" },
+                        color = Blanco,
+                        style = MaterialTheme.typography.headlineMedium
+                    )
+                    Text(
+                        if (rol == "INSTRUCTOR") "Instructor" else "Docente",
+                        color = Blanco,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Blanco.copy(alpha = 0.18f))
+                            .padding(horizontal = 10.dp, vertical = 2.dp)
+                    )
+                }
             }
         }
 
@@ -299,33 +359,44 @@ fun VistaBienvenida(
         }
 
         if (promedio != null) {
+            val color = if (CalificacionLogica.aprobado(promedio)) VerdeInstitucional else RojoError
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Blanco)
+                colors = CardDefaults.cardColors(containerColor = Blanco),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Promedio general", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    Text(
-                        CalificacionLogica.formatearNota(promedio),
-                        color = if (CalificacionLogica.aprobado(promedio)) VerdeInstitucional else RojoError,
-                        style = MaterialTheme.typography.headlineSmall
+                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Promedio general", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Text(CalificacionLogica.formatearNota(promedio), color = color, style = MaterialTheme.typography.headlineSmall)
+                    }
+                    LinearProgressIndicator(
+                        progress = { ((promedio - 1.0) / 6.0).toFloat().coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                        color = color,
+                        trackColor = VerdeClaro
                     )
                 }
             }
         }
 
+        // Accesos rápidos.
+        Text("Accesos rápidos", color = VerdeInstitucional, style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AccesoRapido("Calificar", Icons.Filled.Star, Modifier.weight(1f)) { onIr("calificar") }
+            AccesoRapido("Rúbricas", Icons.Filled.CheckCircle, Modifier.weight(1f)) { onIr("rubricas") }
+            AccesoRapido("Documentos", Icons.Filled.Add, Modifier.weight(1f)) { onIr("documentos") }
+        }
+
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Blanco)
+            colors = CardDefaults.cardColors(containerColor = DoradoClaro)
         ) {
             Text(
-                "Usa la barra inferior para cargar, ver o eliminar documentos, crear rúbricas o calificar alumnos. " +
-                    "Todo funciona también sin conexión: los cambios se envían cuando vuelve la red.",
-                modifier = Modifier.padding(20.dp),
-                style = MaterialTheme.typography.bodyLarge
+                "Todo funciona también sin conexión: los cambios se envían cuando vuelve la red.",
+                modifier = Modifier.padding(16.dp),
+                color = VerdeOscuro,
+                style = MaterialTheme.typography.bodyMedium
             )
         }
 
@@ -336,8 +407,26 @@ fun VistaBienvenida(
 }
 
 @Composable
+private fun AccesoRapido(texto: String, icono: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    Card(
+        modifier = modifier.clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = VerdeClaro)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(icono, contentDescription = null, tint = VerdeInstitucional)
+            Text(texto, color = VerdeOscuro, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
 fun TarjetaSoporte() {
     val context = LocalContext.current
+    val avisar = LocalAvisos.current
 
     fun llamar() {
         // Comprobar el permiso antes de iniciar la llamada.
@@ -355,9 +444,9 @@ fun TarjetaSoporte() {
         try {
             context.startActivity(intent)
         } catch (e: SecurityException) {
-            Toast.makeText(context, "Falta autorización", Toast.LENGTH_LONG).show()
+            avisar("Falta autorización")
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(context, "No hay una app para realizar llamadas", Toast.LENGTH_LONG).show()
+            avisar("No hay una app para realizar llamadas")
         }
     }
 
@@ -367,7 +456,7 @@ fun TarjetaSoporte() {
         if (concedido) {
             llamar()
         } else {
-            Toast.makeText(context, "Permiso de llamadas denegado", Toast.LENGTH_SHORT).show()
+            avisar("Permiso de llamadas denegado")
         }
     }
 

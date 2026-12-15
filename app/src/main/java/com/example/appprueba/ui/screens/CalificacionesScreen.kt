@@ -45,6 +45,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +63,8 @@ import com.example.appprueba.logic.CalificacionLogica
 import com.example.appprueba.network.AlumnoDto
 import com.example.appprueba.network.CalificacionDto
 import com.example.appprueba.ui.components.CampoFormulario
+import com.example.appprueba.ui.components.LocalAvisos
+import com.example.appprueba.ui.components.IndicadorCarga
 import com.example.appprueba.ui.components.TarjetaPendiente
 import com.example.appprueba.ui.theme.Blanco
 import com.example.appprueba.ui.theme.Dorado
@@ -78,6 +81,7 @@ fun PantallaCalificar(
     fotoVm: FotoAlumnoViewModel
 ) {
     val contexto = LocalContext.current
+    val avisar = LocalAvisos.current
 
     // Las fotos guardadas se leen cada vez que cambia la lista de alumnos.
     LaunchedEffect(vm.alumnos) { fotoVm.cargar(vm.alumnos) }
@@ -88,7 +92,7 @@ fun PantallaCalificar(
         DialogoNota(
             vm = vm,
             alumno = alumno,
-            onGuardada = { Toast.makeText(contexto, "Nota guardada", Toast.LENGTH_SHORT).show() }
+            onGuardada = { avisar("Nota guardada") }
         )
     }
 
@@ -97,7 +101,7 @@ fun PantallaCalificar(
             vm = evaluarVm,
             onGuardada = {
                 vm.actualizar()
-                Toast.makeText(contexto, "Nota guardada con rúbrica", Toast.LENGTH_SHORT).show()
+                avisar("Nota guardada con rúbrica")
             }
         )
     }
@@ -106,7 +110,7 @@ fun PantallaCalificar(
         DialogoEditarAlumno(
             vm = vm,
             alumno = alumno,
-            onGuardado = { Toast.makeText(contexto, "Alumno actualizado", Toast.LENGTH_SHORT).show() }
+            onGuardado = { avisar("Alumno actualizado") }
         )
     }
 
@@ -119,7 +123,7 @@ fun PantallaCalificar(
                 Button(
                     onClick = {
                         vm.confirmarEliminarAlumno {
-                            Toast.makeText(contexto, "Alumno eliminado", Toast.LENGTH_SHORT).show()
+                            avisar("Alumno eliminado")
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RojoError)
@@ -139,6 +143,21 @@ fun PantallaCalificar(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(false to "Por alumno", true to "Por prueba").forEach { (porPrueba, texto) ->
+                    FilterChip(
+                        selected = vm.verPorPrueba == porPrueba,
+                        onClick = { vm.cambiarVista(porPrueba) },
+                        label = { Text(texto) }
+                    )
+                }
+            }
+        }
+
+        if (vm.verPorPrueba) {
+            seccionPruebas(vm, evaluarVm)
+        } else {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -160,7 +179,7 @@ fun PantallaCalificar(
                     Button(
                         onClick = {
                             vm.agregarAlumno {
-                                Toast.makeText(contexto, "Alumno agregado", Toast.LENGTH_SHORT).show()
+                                avisar("Alumno agregado")
                             }
                         },
                         enabled = !vm.ocupado,
@@ -188,7 +207,7 @@ fun PantallaCalificar(
         }
 
         if (vm.cargando) {
-            item { Text("Cargando alumnos...", style = MaterialTheme.typography.bodyLarge) }
+            item { IndicadorCarga("Cargando alumnos...") }
         } else if (vm.alumnos.isEmpty() && vm.errorGeneral == null) {
             item { TarjetaPendiente("Todavía no hay alumnos. Agrega uno para comenzar a calificar.") }
         } else {
@@ -202,13 +221,14 @@ fun PantallaCalificar(
                     onFoto = { fotoVm.abrir(alumno) },
                     onAlternar = { vm.alternarExpandido(alumno.id) },
                     onAgregarNota = { vm.abrirDialogoNota(alumno) },
-                    onEvaluarConRubrica = { evaluarVm.abrir(alumno) },
+                    onEvaluarConRubrica = { evaluarVm.abrir(alumno, vm.notas) },
                     onEditarAlumno = { vm.abrirDialogoEditarAlumno(alumno) },
                     onEliminarAlumno = { vm.pedirEliminarAlumno(alumno) },
                     onEditarNota = { nota -> vm.abrirDialogoEditarNota(nota) },
                     onEliminarNota = { nota -> vm.eliminarNota(nota) }
                 )
             }
+        }
         }
     }
 }

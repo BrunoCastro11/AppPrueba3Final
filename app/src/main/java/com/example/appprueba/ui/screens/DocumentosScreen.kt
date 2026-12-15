@@ -44,6 +44,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.appprueba.data.Documento
 import com.example.appprueba.ui.components.CampoFormulario
+import com.example.appprueba.ui.components.IndicadorCarga
+import com.example.appprueba.ui.components.LocalAvisos
 import com.example.appprueba.ui.components.TarjetaPendiente
 import com.example.appprueba.ui.theme.Blanco
 import com.example.appprueba.ui.theme.RojoError
@@ -80,6 +82,7 @@ fun abrirDocumento(contexto: Context, documento: Documento) {
 @Composable
 fun PantallaCargar(vm: DocumentosViewModel, onGuardado: () -> Unit) {
     val contexto = LocalContext.current
+    val avisar = LocalAvisos.current
 
     val selectorArchivos = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -142,7 +145,7 @@ fun PantallaCargar(vm: DocumentosViewModel, onGuardado: () -> Unit) {
                 Button(
                     onClick = {
                         vm.guardar {
-                            Toast.makeText(contexto, "Documento guardado", Toast.LENGTH_SHORT).show()
+                            avisar("Documento guardado")
                             onGuardado()
                         }
                     },
@@ -164,7 +167,7 @@ fun PantallaVer(vm: DocumentosViewModel) {
     LaunchedEffect(Unit) { vm.cargarLista() }
 
     when {
-        vm.cargando -> Text("Cargando documentos...", style = MaterialTheme.typography.bodyLarge)
+        vm.cargando -> IndicadorCarga("Cargando documentos...")
         vm.documentos.isEmpty() -> TarjetaPendiente("Todavía no hay documentos cargados.")
         else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(vm.documentos, key = { it.id }) { documento ->
@@ -197,6 +200,7 @@ fun PantallaVer(vm: DocumentosViewModel) {
 @Composable
 fun PantallaEliminar(vm: DocumentosViewModel) {
     val contexto = LocalContext.current
+    val avisar = LocalAvisos.current
 
     LaunchedEffect(Unit) { vm.cargarLista() }
 
@@ -209,7 +213,7 @@ fun PantallaEliminar(vm: DocumentosViewModel) {
                 Button(
                     onClick = {
                         vm.confirmarEliminar {
-                            Toast.makeText(contexto, "Documento eliminado", Toast.LENGTH_SHORT).show()
+                            avisar("Documento eliminado")
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RojoError)
@@ -226,7 +230,7 @@ fun PantallaEliminar(vm: DocumentosViewModel) {
     }
 
     when {
-        vm.cargando -> Text("Cargando documentos...", style = MaterialTheme.typography.bodyLarge)
+        vm.cargando -> IndicadorCarga("Cargando documentos...")
         vm.documentos.isEmpty() -> TarjetaPendiente("No hay documentos para eliminar.")
         else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(vm.documentos, key = { it.id }) { documento ->

@@ -50,6 +50,8 @@ import com.example.appprueba.logic.ErroresCriterio
 import com.example.appprueba.logic.RubricaLogica
 import com.example.appprueba.network.RubricaDto
 import com.example.appprueba.ui.components.CampoFormulario
+import com.example.appprueba.ui.components.IndicadorCarga
+import com.example.appprueba.ui.components.LocalAvisos
 import com.example.appprueba.ui.components.TarjetaPendiente
 import com.example.appprueba.ui.theme.Blanco
 import com.example.appprueba.ui.theme.RojoError
@@ -59,6 +61,7 @@ import com.example.appprueba.viewmodel.RubricasViewModel
 @Composable
 fun PantallaRubricas(vm: RubricasViewModel) {
     val contexto = LocalContext.current
+    val avisar = LocalAvisos.current
 
     vm.rubricaPorEliminar?.let { rubrica ->
         AlertDialog(
@@ -71,7 +74,7 @@ fun PantallaRubricas(vm: RubricasViewModel) {
                 Button(
                     onClick = {
                         vm.confirmarEliminar {
-                            Toast.makeText(contexto, "Rúbrica eliminada", Toast.LENGTH_SHORT).show()
+                            avisar("Rúbrica eliminada")
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RojoError)
@@ -90,7 +93,7 @@ fun PantallaRubricas(vm: RubricasViewModel) {
     if (vm.formularioAbierto) {
         FormularioRubrica(
             vm = vm,
-            onGuardada = { Toast.makeText(contexto, "Rúbrica guardada", Toast.LENGTH_SHORT).show() }
+            onGuardada = { avisar("Rúbrica guardada") }
         )
     } else {
         ListaRubricas(vm)
@@ -147,7 +150,7 @@ private fun ListaRubricas(vm: RubricasViewModel) {
         }
 
         if (vm.cargando) {
-            item { Text("Cargando rúbricas...", style = MaterialTheme.typography.bodyLarge) }
+            item { IndicadorCarga("Cargando rúbricas...") }
         } else if (vm.rubricas.isEmpty() && vm.errorGeneral == null) {
             item { TarjetaPendiente("Todavía no tienes rúbricas. Crea la primera para comenzar a evaluar.") }
         } else {

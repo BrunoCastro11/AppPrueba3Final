@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.appprueba.data.CalificacionRepository
 import com.example.appprueba.data.RubricaRepository
 import com.example.appprueba.logic.RubricaLogica
+import com.example.appprueba.logic.PruebaLogica
+import com.example.appprueba.network.CalificacionDto
 import com.example.appprueba.network.AlumnoDto
 import com.example.appprueba.network.RubricaDto
 import kotlinx.coroutines.launch
@@ -63,10 +65,13 @@ class EvaluarRubricaViewModel(
         this.correo = correo
     }
 
-    fun abrir(alumno: AlumnoDto) {
+    private var notasPrevias: List<CalificacionDto> = emptyList()
+
+    fun abrir(alumno: AlumnoDto, notas: List<CalificacionDto> = emptyList(), prueba: String = "") {
+        notasPrevias = notas
         rubricaElegida = null
         seleccion = emptyMap()
-        evaluacion = ""
+        evaluacion = prueba
         comentario = ""
         errorEvaluacion = null
         errorComentario = null
@@ -104,6 +109,10 @@ class EvaluarRubricaViewModel(
         val rubrica = rubricaElegida
         if (rubrica == null) {
             errorGeneral = "Elige una rúbrica"
+            return
+        }
+        if (PruebaLogica.yaTieneNota(notasPrevias, alumnoActual.id, evaluacion)) {
+            errorEvaluacion = "Ya tiene nota en esta prueba"
             return
         }
         viewModelScope.launch {
